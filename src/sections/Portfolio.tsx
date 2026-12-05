@@ -7,12 +7,13 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { projects, projectCover, projectSrcSet, projectTexts, type Project } from '../data/projects';
 import { Magnetic } from '../components/motion/Primitives';
 import { useDelayedPreview, useInViewPreview, PreviewRing } from '../components/DelayedPreview';
-import { prefersReducedMotion } from '../lib/scroll';
+import { prefersReducedMotion, getLenis } from '../lib/scroll';
+import { FadeImg } from '../components/ui/FadeImg';
 import { splitTitle } from '../lib/title';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const HOME_LIMIT = 6;
+const HOME_LIMIT = 4;
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** One project on the reel: a big frame with the title laid across it. */
@@ -49,8 +50,8 @@ function ReelPanel({ project, index, total }: { project: Project; index: number;
           <span className="truncate">{project.id} · {project.animationLink ? 'MOTION + STILLS' : 'STILLS'}</span>
           {project.animationLink ? <span className="pro-rec">● REC</span> : <span className="opacity-50">{project.imagesCount} FR</span>}
         </div>
-        <div ref={mediaRef} className="pro-frame-media relative overflow-hidden bg-card" style={{ aspectRatio: `${cw} / ${ch}` }}>
-          <img
+        <div ref={mediaRef} className="pro-frame-media relative overflow-hidden bg-card skel" style={{ aspectRatio: `${cw} / ${ch}` }}>
+          <FadeImg
             src={projectCover(project)}
             srcSet={projectSrcSet(project, 0)}
             sizes="(min-width: 768px) 760px, 86vw"
@@ -58,6 +59,7 @@ function ReelPanel({ project, index, total }: { project: Project; index: number;
             loading="lazy"
             draggable={false}
             className="absolute inset-0 w-full h-full object-cover transition-[filter,transform] duration-700 group-hover:brightness-110 group-hover:scale-[1.02]"
+            fade="opacity .6s ease, filter .7s, transform .7s"
           />
           {project.animationLink && (
             <video
@@ -127,8 +129,8 @@ export function Portfolio() {
   useEffect(() => {
     if (!section.current || !track.current || prefersReducedMotion()) return;
     const mm = gsap.matchMedia();
-    // Scroll-driven pinned reel only where there is a mouse and room for it.
-    mm.add('(min-width: 768px) and (hover: hover)', () => {
+    // Scroll-driven pinned reel on every screen (phones included).
+    mm.add('(min-width: 0px)', () => {
       const el = track.current!;
       const distance = () => Math.max(0, el.scrollWidth - window.innerWidth);
       const dir = isAr ? 1 : -1;
@@ -141,6 +143,10 @@ export function Portfolio() {
           start: 'top top',
           end: () => `+=${distance()}`,
           pin: true,
+          // With smooth scroll (desktop) scrolling runs on the main thread, so a transform pin stays
+          // perfectly in sync and the page layout never changes (no layout shift). Touch keeps fixed pinning.
+          pinType: getLenis() ? 'transform' : 'fixed',
+          anticipatePin: 1,
           scrub: 0.8,
           invalidateOnRefresh: true,
           onUpdate: self => {
@@ -151,14 +157,74 @@ export function Portfolio() {
           onLeaveBack: () => skewTo(0),
         },
       });
-      return () => tween.scrollTrigger?.kill();
+      // Fonts and late images change the reel's width: measure again once they are in.
+      const refresh = () => ScrollTrigger.refresh();
+      const late = window.setTimeout(refresh, 1500);
+      window.addEventListener('load', refresh);
+      document.fonts?.ready.then(refresh);
+
+      // Touch: a sideways swipe on the pinned reel moves it (by scrolling the page, which drives the reel).
+      // touch-action: pan-y means the browser never pans sideways itself, so nothing has to be blocked and
+      // the listeners stay passive — vertical scrolling keeps its native, compositor-driven speed.
+      const sec = section.current!;
+      let lastX = 0, x0 = 0, y0 = 0, lock = 0, vel = 0, lastT = 0, raf = 0;
+      const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
+      const pinned = () => { const r = sec.getBoundingClientRect(); return r.top <= 4 && r.bottom >= window.innerHeight - 4; };
+      const onStart = (e: TouchEvent) => {
+        stop();
+        lastX = x0 = e.touches[0].clientX;
+        y0 = e.touches[0].clientY;
+        lock = 0;
+        vel = 0;
+        lastT = performance.now();
+      };
+      const onMove = (e: TouchEvent) => {
+        const t = e.touches[0];
+        const dx = t.clientX - lastX;
+        lastX = t.clientX;
+        if (!lock) {
+          const ax = Math.abs(t.clientX - x0), ay = Math.abs(t.clientY - y0);
+          if (ax > 6 && ax > ay) lock = 1;
+          else if (ay > 6) lock = 2;
+        }
+        if (lock !== 1 || !pinned()) return;
+        const now = performance.now();
+        vel = 0.6 * vel + 0.4 * ((-dir * dx) / Math.max(1, now - lastT));
+        lastT = now;
+        window.scrollBy(0, -dir * dx);
+      };
+      const onEnd = () => {
+        if (lock !== 1 || Math.abs(vel) < 0.15) return;
+        let v = vel * 16;
+        const glide = () => {
+          if (Math.abs(v) < 0.4 || !pinned()) return void (raf = 0);
+          window.scrollBy(0, v);
+          v *= 0.94;
+          raf = requestAnimationFrame(glide);
+        };
+        raf = requestAnimationFrame(glide);
+      };
+      sec.addEventListener('touchstart', onStart, { passive: true });
+      sec.addEventListener('touchmove', onMove, { passive: true });
+      sec.addEventListener('touchend', onEnd, { passive: true });
+      sec.addEventListener('touchcancel', stop, { passive: true });
+      return () => {
+        sec.removeEventListener('touchstart', onStart);
+        sec.removeEventListener('touchmove', onMove);
+        sec.removeEventListener('touchend', onEnd);
+        sec.removeEventListener('touchcancel', stop);
+        stop();
+        window.clearTimeout(late);
+        window.removeEventListener('load', refresh);
+        tween.scrollTrigger?.kill(true);
+      };
     });
     return () => mm.revert();
   }, [isAr]);
 
   return (
     <section id="portfolio" ref={section} className={`relative overflow-hidden bg-background ${staticReel ? 'reel-static' : ''}`}>
-      <div className="py-20 md:py-0 md:h-[100svh] flex flex-col justify-center">
+      <div className="py-20 md:py-0 md:h-[100svh] flex flex-col justify-center" style={staticReel ? undefined : { minHeight: '100svh' }}>
         <div
           ref={track}
           className="reel-track flex flex-row items-center gap-5 md:gap-[5vw] px-[clamp(1.1rem,4vw,3.5rem)] md:pe-[12vw]"

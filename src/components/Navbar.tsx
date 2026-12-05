@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sun, Moon, ArrowUpRight } from 'lucide-react';
-import { FaInstagram, FaFacebookF, FaTelegramPlane, FaWhatsapp } from 'react-icons/fa';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { content, isCustom, pick } from '../data/content';
@@ -10,14 +9,12 @@ import { SITE, SOCIAL } from '../data/site';
 import { scrollToId, getLenis } from '../lib/scroll';
 import { projects, projectCover } from '../data/projects';
 import { Magnetic } from './motion/Primitives';
+import { SOCIAL_LINKS } from './socialLinks';
+import { FaWhatsapp } from 'react-icons/fa';
+import { FadeImg } from './ui/FadeImg';
 
 const SECTIONS = ['hero', 'about', 'portfolio', 'services', 'contact'];
-const SOCIAL_ICONS = [
-  { href: SOCIAL.instagram, Icon: FaInstagram, label: 'Instagram' },
-  { href: SOCIAL.facebook, Icon: FaFacebookF, label: 'Facebook' },
-  { href: SOCIAL.telegram, Icon: FaTelegramPlane, label: 'Telegram' },
-  { href: SOCIAL.whatsapp, Icon: FaWhatsapp, label: 'WhatsApp' },
-].filter(s => s.href);
+const SOCIAL_ICONS = SOCIAL_LINKS;
 
 export function Navbar() {
   const { theme, toggleTheme } = useTheme();
@@ -37,17 +34,31 @@ export function Navbar() {
 
   // Condense on scroll, slide away while scrolling down, return when scrolling up.
   useEffect(() => {
+    // One read per frame (rAF), and React state only changes when a value really flips.
     let last = window.scrollY;
-    const onScroll = () => {
+    let sc = false;
+    let hid = false;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
       const y = window.scrollY;
-      setScrolled(y > 40);
-      if (y > 500 && y > last + 6) setHidden(true);
-      else if (y < last - 6 || y < 500) setHidden(false);
+      const s = y > 40;
+      let h = hid;
+      if (y > 500 && y > last + 6) h = true;
+      else if (y < last - 6 || y < 500) h = false;
       last = y;
+      if (s !== sc) setScrolled((sc = s));
+      if (h !== hid) setHidden((hid = h));
     };
-    onScroll();
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
   // Active section indicator.
@@ -274,8 +285,8 @@ export function Navbar() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   {projects.slice(0, 2).map(p => (
-                    <Link key={p.id} to={`/portfolio/${p.id}`} onClick={() => setOpen(false)} className="group relative aspect-[4/3] rounded-xl overflow-hidden ring-1 ring-white/10">
-                      <img src={projectCover(p)} alt="" className="w-full h-full object-cover" loading="lazy" />
+                    <Link key={p.id} to={`/portfolio/${p.id}`} onClick={() => setOpen(false)} className="group relative aspect-[4/3] rounded-xl overflow-hidden ring-1 ring-white/10 skel">
+                      <FadeImg src={projectCover(p)} alt="" className="w-full h-full object-cover" loading="lazy" />
                       <span className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
                       <span className="absolute bottom-2 start-2 end-2 text-[11px] text-white leading-tight line-clamp-2">{t(`portfolio.projects.${p.id}.title`)}</span>
                     </Link>

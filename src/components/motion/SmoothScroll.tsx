@@ -12,8 +12,11 @@ export function SmoothScroll() {
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
-    if (prefersReducedMotion()) return;
-    const lenis = new Lenis({ duration: 0.85, smoothWheel: true, wheelMultiplier: 1 });
+    // Touch screens already scroll natively with momentum; Lenis there only adds a scroll read per frame.
+    if (prefersReducedMotion() || window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+    // lerp (not a fixed duration): each wheel tick continues the glide instead of restarting a 0.85 s ease,
+    // so scrolling down follows the hand closely and never feels heavy.
+    const lenis = new Lenis({ lerp: 0.14, smoothWheel: true, wheelMultiplier: 1.1 });
     setLenis(lenis);
     lenis.on('scroll', ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);

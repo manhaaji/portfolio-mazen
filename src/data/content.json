@@ -6,7 +6,7 @@
     "portrait": "/assets/site/70ed85acd738.webp",
     "location": "Giza, Egypt",
     "since": "2018",
-    "yearsExperience": 8,
+    "yearsExperience": 6,
     "disciplines": 6,
     "firebase": {
       "apiKey": "AIzaSyB_MQD9OOkt_B80iev-R1P6MUYO00hFLF4",
@@ -16,11 +16,15 @@
       "messagingSenderId": "891261536062",
       "appId": "1:891261536062:web:2b46f213bc6ed94bbace6f"
     },
-    "reviews": true
+    "reviews": true,
+    "reviewsPrompt": false,
+    "facebookLogin": true
   },
   "social": {
-    "instagram": "https://www.instagram.com/mazen.ve",
+    "instagram": "https://www.instagram.com/mazen.pixel",
     "facebook": "https://www.facebook.com/mazen1862002",
+    "tiktok": "https://www.tiktok.com/@mazen.ve",
+    "youtube": "https://youtube.com/@vemazen",
     "telegram": "https://t.me/Mazen_ve",
     "whatsapp": "https://wa.me/201019094352"
   },

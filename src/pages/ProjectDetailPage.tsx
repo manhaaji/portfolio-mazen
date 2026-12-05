@@ -43,18 +43,21 @@ function NeighbourLink({ project, label, align }: { project: Project; label: str
       className={`group relative flex-1 min-h-[16rem] md:min-h-[22rem] overflow-hidden flex flex-col justify-end p-6 md:p-10 border-foreground/10 ${align === 'end' ? 'md:border-s text-end items-end' : ''}`}
       data-cursor="View"
     >
+      {/* The next/previous cover is always visible (dimmed) so the card reads in both themes. */}
       <img
         src={projectCover(project)}
         alt=""
         loading="lazy"
-        className="absolute inset-0 w-full h-full object-cover opacity-0 scale-110 group-hover:opacity-100 group-hover:scale-100 transition-all duration-[1.1s] ease-[cubic-bezier(.16,1,.3,1)]"
+        decoding="async"
+        className="absolute inset-0 w-full h-full object-cover scale-105 transition-transform duration-[1.1s] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-100"
+        style={{ opacity: align === 'end' ? 0.55 : 0.32, filter: align === 'end' ? 'saturate(.9) brightness(.9)' : 'saturate(.7) brightness(.8)' }}
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10 opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-      <span className="relative font-oswald text-[11px] tracking-[0.3em] uppercase text-gold mb-3">{label}</span>
-      <span className="relative t-h2 text-foreground group-hover:text-white transition-colors duration-500 max-w-xl">
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(to top,rgba(0,0,0,.9),rgba(0,0,0,.62) 50%,rgba(0,0,0,.4))' }} />
+      <span className="relative font-oswald text-[11px] tracking-[0.3em] uppercase mb-3" style={{ color: '#E3C04F' }}>{label}</span>
+      <span className="relative t-h2 max-w-xl" style={{ color: '#fff' }}>
         {t(`portfolio.projects.${project.id}.title`)}
       </span>
-      <span className="relative mt-4 text-xs muted-3 group-hover:text-white/60 transition-colors" dir="ltr">
+      <span className="relative mt-4 text-xs" style={{ color: 'rgba(255,255,255,.75)' }} dir="ltr">
         {project.id} · {t(`portfolio.filters.${project.category}.name`)}
       </span>
     </Link>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Star, X, Check, Trash2, LogOut, MessageSquareQuote } from 'lucide-react';
+import { Star, X, Check, Trash2, LogOut } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import {
   reviewsEnabled,
@@ -164,10 +164,10 @@ function ReviewModal({ onClose }: { onClose: () => void }) {
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[9100] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" dir={ar ? 'rtl' : 'ltr'}>
+    <div className="fixed inset-0 z-[9100] flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" dir={ar ? 'rtl' : 'ltr'}>
       <div className="absolute inset-0 bg-black/75 backdrop-blur-md" onClick={onClose} />
       <div
-        className="relative w-full sm:max-w-lg max-h-[92svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#0d0d0d] text-[#f4f1ea] ring-1 ring-[#D4AF37]/25 shadow-[0_40px_120px_-30px_rgba(212,175,55,.35)] p-6 sm:p-8 animate-[deckIn_.45s_cubic-bezier(.16,1,.3,1)]"
+        className="relative w-full sm:max-w-lg max-h-[92svh] overflow-y-auto rounded-3xl bg-[#0d0d0d] text-[#f4f1ea] ring-1 ring-[#D4AF37]/25 shadow-[0_40px_120px_-30px_rgba(212,175,55,.35)] p-6 sm:p-8 animate-[deckIn_.45s_cubic-bezier(.16,1,.3,1)]"
         data-lenis-prevent
       >
         <div className="absolute top-4 end-4 flex items-center gap-2">
@@ -189,8 +189,8 @@ function ReviewModal({ onClose }: { onClose: () => void }) {
         {user === undefined ? (
           <div className="h-24 grid place-items-center text-white/40 text-sm">…</div>
         ) : !user ? (
-          <div className="space-y-3">
-            <p className="text-sm text-white/55 mb-4">
+          <div className="mt-8 pt-6 border-t border-white/10 flex flex-col gap-2.5">
+            <p className="text-sm text-white/55 mb-4 text-center">
               {ar ? 'سجّل دخول عشان رأيك يظهر باسمك وصورتك. مش هنشوف أي بيانات تانية.' : 'Sign in so your review shows with your name and photo. Nothing else is shared.'}
             </p>
             {inAppBrowser() && (
@@ -200,11 +200,11 @@ function ReviewModal({ onClose }: { onClose: () => void }) {
                   : 'You are inside the Instagram/Facebook browser, where sign-in is blocked. Tap ⋯ and choose "Open in browser".'}
               </div>
             )}
-            <button onClick={() => login('google')} className="w-full h-12 rounded-full bg-white text-black font-medium inline-flex items-center justify-center gap-3 hover:bg-white/90 transition-colors">
+            <button onClick={() => login('google')} className="w-auto mx-auto h-10 px-5 rounded-full bg-white/5 ring-1 ring-[#D4AF37]/40 text-sm text-[#f4f1ea] font-medium inline-flex items-center justify-center gap-2.5 hover:bg-white/10 transition-colors">
               <GoogleIcon /> {ar ? 'الدخول بجوجل' : 'Continue with Google'}
             </button>
             {facebookLogin && (
-              <button onClick={() => login('facebook')} className="w-full h-12 rounded-full bg-[#1877F2] text-white font-medium inline-flex items-center justify-center gap-3 hover:brightness-110 transition">
+              <button onClick={() => login('facebook')} className="w-auto mx-auto h-10 px-5 rounded-full bg-white/5 ring-1 ring-white/10 text-sm text-white/80 font-medium inline-flex items-center justify-center gap-2.5 hover:bg-white/10 transition">
                 <FacebookIcon /> {ar ? 'الدخول بفيسبوك' : 'Continue with Facebook'}
               </button>
             )}
@@ -290,23 +290,14 @@ function ReviewModal({ onClose }: { onClose: () => void }) {
 }
 
 /**
- * Site-wide: after a visitor has stayed 10 s, approved reviews slide in one by
- * one at the corner (with "write yours"). Also hosts the review form.
+ * Site-wide: a small floating sign-in button (top right) that opens the review
+ * form, plus the optional 10 s prompt (switch in Mazen Studio). Firebase loads
+ * only when the form opens or the prompt needs to know who is signed in.
  */
 export function ReviewsLayer() {
   const { language } = useLanguage();
   const ar = language === 'ar';
   const [form, setForm] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [hidden, setHidden] = useState(() => {
-    try {
-      return sessionStorage.getItem('reviewsToast') === 'off';
-    } catch {
-      return false;
-    }
-  });
-  const [i, setI] = useState(0);
-  const list = useApprovedReviews(ready);
   const closeForm = useCallback(() => setForm(false), []);
 
   useEffect(() => {
@@ -315,7 +306,6 @@ export function ReviewsLayer() {
     // Owner shortcut: mazen.manhaaji.com/?reviews opens the form (and the approval list).
     if (new URLSearchParams(location.search).has('reviews')) setForm(true);
     const t = window.setTimeout(async () => {
-      setReady(true);
       if (!reviewsEnabled || !reviewsPrompt) return;
       // Once per visit, and never for someone who already sent a review.
       try {
@@ -326,9 +316,8 @@ export function ReviewsLayer() {
       }
       // After 10 s a visitor who is not signed in gets the review window (closable).
       // Wait for Firebase's first answer (it restores a saved sign-in asynchronously), then stop listening.
-      let off: (() => void) | undefined;
       let done = false;
-      off = await onUser(u => {
+      const off = await onUser(u => {
         if (done) return;
         done = true;
         if (!u) setForm(true);
@@ -342,58 +331,22 @@ export function ReviewsLayer() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!ready || hidden || list.length < 2) return;
-    const t = window.setInterval(() => setI(n => (n + 1) % list.length), 7000);
-    return () => window.clearInterval(t);
-  }, [ready, hidden, list.length]);
-
   if (!reviewsEnabled) return null;
-  const close = () => {
-    setHidden(true);
-    try {
-      sessionStorage.setItem('reviewsToast', 'off');
-    } catch {
-      /* private mode */
-    }
-  };
-  const r = list[i];
 
   return (
     <>
-      {ready && !hidden && !form && (
-        <div
-          key={r?.id || 'invite'}
-          className="fixed bottom-4 start-4 z-[8000] w-[min(340px,calc(100vw-2rem))] rounded-2xl bg-[#0d0d0d]/92 backdrop-blur-md text-[#f4f1ea] ring-1 ring-[#D4AF37]/25 shadow-[0_24px_70px_-20px_rgba(0,0,0,.8)] p-4 animate-[toastIn_.6s_cubic-bezier(.16,1,.3,1)]"
-          dir={ar ? 'rtl' : 'ltr'}
-          role="status"
+      {!form && (
+        <button
+          onClick={() => setForm(true)}
+          className="fixed top-24 right-4 z-[9000] w-11 h-11 rounded-full grid place-items-center bg-[#0d0d0d] ring-1 ring-[#D4AF37]/40 text-[#D4AF37] hover:bg-white/10 transition-colors"
+          title={ar ? 'سجّل دخول' : 'Sign in'}
+          aria-label={ar ? 'سجّل دخول' : 'Sign in'}
         >
-          <button onClick={close} className="absolute top-2.5 end-2.5 w-7 h-7 rounded-full grid place-items-center text-white/40 hover:text-white hover:bg-white/10" aria-label={ar ? 'اقفل' : 'Close'}>
-            <X size={14} />
-          </button>
-          {r ? (
-            <>
-              <div className="flex items-center gap-3 mb-2 pe-6">
-                <Avatar name={r.name} photo={r.photo} size={36} />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold truncate">{r.name}</p>
-                  <Stars value={r.rating} size={11} />
-                </div>
-              </div>
-              <p className="text-[13px] leading-relaxed text-white/75 line-clamp-3 mb-3">“{r.text}”</p>
-            </>
-          ) : (
-            <div className="flex items-center gap-3 mb-3 pe-6">
-              <span className="w-9 h-9 rounded-full grid place-items-center bg-[#D4AF37]/15 text-[#D4AF37]">
-                <MessageSquareQuote size={17} />
-              </span>
-              <p className="text-sm text-white/75">{ar ? 'اشتغلنا مع بعض قبل كده؟ يسعدني أسمع رأيك.' : 'Worked with me before? I would love your review.'}</p>
-            </div>
-          )}
-          <button onClick={() => setForm(true)} className="text-xs font-semibold text-[#D4AF37] hover:underline">
-            {ar ? '+ اكتب رأيك' : '+ Write a review'}
-          </button>
-        </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+        </button>
       )}
       {form && <ReviewModal onClose={closeForm} />}
     </>

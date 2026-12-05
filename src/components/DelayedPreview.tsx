@@ -46,6 +46,9 @@ export function useInViewPreview(
   useEffect(() => {
     const el = target.current;
     if (!enabled || !el || !window.matchMedia('(hover: none)').matches) return;
+    // Phones on data saver or a slow connection: no auto-preview (each clip is ~1.5 MB); a tap still opens the project.
+    const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (net?.saveData || /(^|-)(2g|3g)$/.test(net?.effectiveType || '')) return;
     const io = new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop()), {
       rootMargin: '-30% -15% -30% -15%',
       threshold: 0.01,

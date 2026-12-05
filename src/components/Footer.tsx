@@ -5,6 +5,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { Modal } from './Modal';
 import { scrollToId, prefersReducedMotion, setMotion } from '../lib/scroll';
 import { ArrowUpRight } from 'lucide-react';
+import { SOCIAL_LINKS } from './socialLinks';
 
 export function Footer() {
   const { t, language } = useLanguage();
@@ -43,12 +44,10 @@ export function Footer() {
     { path: '/#contact', label: t('nav.contact') },
   ];
 
-  const socialLinks = [
-    { name: 'WhatsApp', url: 'https://wa.me/201019094352', initial: 'W' },
-    { name: 'Facebook', url: 'https://www.facebook.com/mazen1862002', initial: 'F' },
-    { name: 'Instagram', url: 'https://www.instagram.com/mazen.ve', initial: 'I' },
-    { name: 'Telegram', url: 'https://t.me/Mazen_ve', initial: 'T' },
-  ];
+  // Every profile set in Mazen Studio, WhatsApp first.
+  const socialLinks = [...SOCIAL_LINKS]
+    .sort((a, b) => (b.label === 'WhatsApp' ? 1 : 0) - (a.label === 'WhatsApp' ? 1 : 0))
+    .map(s => ({ name: s.label, url: s.href }));
 
   const PrivacyContent = () => (
     <div className="space-y-6 text-gray-300 max-h-[60vh] overflow-y-auto pr-4">

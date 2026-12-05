@@ -185,10 +185,12 @@ export function Marquee({ items, reverse = false, className = '' }: { items: str
 export function ScrollProgress() {
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    // quickSetter writes the transform directly; gsap.set would build a new tween on every scroll frame.
+    const setX = gsap.quickSetter(bar.current, 'scaleX');
     const st = ScrollTrigger.create({
       start: 0,
       end: 'max',
-      onUpdate: (self) => gsap.set(bar.current, { scaleX: self.progress }),
+      onUpdate: self => setX(self.progress),
     });
     return () => st.kill();
   }, []);

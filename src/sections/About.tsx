@@ -6,6 +6,8 @@ import { projects } from '../data/projects';
 import { content } from '../data/content';
 import { SITE } from '../data/site';
 import { translations } from '../data/translations';
+import { SOCIAL_LINKS } from '../components/socialLinks';
+import { FadeImg } from '../components/ui/FadeImg';
 
 const TOOLS = content.tools;
 
@@ -41,12 +43,14 @@ export function About() {
                   <span>CAM A — PORTRAIT</span>
                   <span className="pro-rec">● LIVE</span>
                 </div>
-                <ClipMedia className="pro-frame-media relative aspect-[4/5] bg-card" parallax={8}>
-                  <img
+                <ClipMedia className="pro-frame-media relative aspect-[4/5] bg-card skel" parallax={8}>
+                  <FadeImg
                     src={SITE.portrait}
                     alt="Mazen Khaled — graphic designer and video editor in Giza, Egypt"
                     className="absolute inset-0 w-full h-[112%] -top-[6%] object-cover"
-                    loading="lazy"
+                    decoding="async"
+                    fetchPriority="low"
+                    fade="opacity .5s ease"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
                   <div className="absolute bottom-0 inset-x-0 p-5 flex items-end justify-between text-white">
@@ -108,6 +112,22 @@ export function About() {
                 ))}
               </ul>
             </Reveal>
+
+            {/* Social profiles */}
+            {SOCIAL_LINKS.length > 0 && (
+              <Reveal className="mt-8">
+                <p className="eyebrow mb-4">{t('about.findMe')}</p>
+                <ul className="flex flex-wrap gap-2" dir="ltr">
+                  {SOCIAL_LINKS.map(({ href, Icon, label }) => (
+                    <li key={label}>
+                      <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="w-9 h-9 rounded-full grid place-items-center border border-foreground/15 bg-foreground/[0.03] text-foreground/70 hover:border-gold/60 hover:text-gold transition-colors">
+                        <Icon size={15} />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </Reveal>
+            )}
           </div>
         </div>
 

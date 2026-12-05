@@ -37,7 +37,10 @@ export function TimecodeHUD() {
         const f = Math.round(self.progress * total);
         const s = Math.floor(f / FPS);
         const pad = (n: number) => String(n).padStart(2, '0');
-        if (tc.current) tc.current.textContent = `00:${pad(Math.floor(s / 60))}:${pad(s % 60)}:${pad(f % FPS)}`;
+        // Write only when the text really changes; the span is layout-contained (see below), so the
+        // change never forces a page-wide re-layout in the middle of the scroll update.
+        const text = `00:${pad(Math.floor(s / 60))}:${pad(s % 60)}:${pad(f % FPS)}`;
+        if (tc.current && tc.current.textContent !== text) tc.current.textContent = text;
         if (bar.current) bar.current.style.transform = `scaleX(${self.progress})`;
       },
     });
@@ -65,7 +68,7 @@ export function TimecodeHUD() {
         <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" /> REC
       </span>
       <span className="w-px h-3 bg-foreground/20" />
-      <span ref={tc} className="tabular-nums text-foreground">00:00:00:00</span>
+      <span ref={tc} className="tabular-nums text-foreground inline-block" style={{ contain: 'layout paint style', minWidth: '11ch' }}>00:00:00:00</span>
       <span className="relative w-16 h-[2px] bg-foreground/15 overflow-hidden rounded">
         <span ref={bar} className="absolute inset-0 bg-gold origin-left" style={{ transform: 'scaleX(0)' }} />
       </span>

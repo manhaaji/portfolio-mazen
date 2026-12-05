@@ -1,6 +1,7 @@
 import { SITE } from './data/site';
 import { useEffect, useLayoutEffect, useRef, useState, Suspense, lazy } from 'react';
 import { Intro } from './components/Intro';
+import { LanguageHint } from './components/LanguageHint';
 import { AmbientBackground } from './components/motion/AmbientBackground';
 import { gsap } from 'gsap';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
@@ -176,6 +177,7 @@ function AppContent() {
             <AnimatedRoutes />
           </Suspense>
           <ContextMenu />
+          {!showIntro && <LanguageHint />}
           {!showIntro && (
             <Suspense fallback={null}>
               <ReviewsLayer />

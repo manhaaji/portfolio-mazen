@@ -117,8 +117,8 @@ export default function DeckViewer({
               <SwiperSlide key={i} className="!h-full">
                 {({ isActive }) =>
                   it.type === 'video' ? (
-                    <div className="w-full h-full grid place-items-center px-2">
-                      <video src={it.src} muted loop playsInline controls={isActive} className="max-h-full max-w-full object-contain rounded-md" />
+                    <div className="w-full h-full flex items-center justify-center px-2">
+                      <video src={it.src} muted loop playsInline controls={isActive} className="max-h-full max-w-full w-auto h-auto object-contain rounded-md" />
                     </div>
                   ) : (
                     <div className="swiper-zoom-container">
@@ -161,11 +161,12 @@ export default function DeckViewer({
                       isActive ? 'ring-[#D4AF37]/60 shadow-[0_40px_120px_-30px_rgba(212,175,55,.45)]' : 'ring-white/10 brightness-[.35]'
                     }`}
                   >
-                    <div className="h-[68vh] grid place-items-center">
+                    {/* flex (not grid): max-height: 100% then resolves against the 68vh box, so every frame fits whole */}
+                    <div className="h-[68vh] flex items-center justify-center">
                       {it.type === 'video' ? (
-                        <video src={it.src} muted loop playsInline controls={isActive} className="max-h-full max-w-full object-contain" />
+                        <video src={it.src} muted loop playsInline controls={isActive} className="max-h-full max-w-full w-auto h-auto object-contain" />
                       ) : (
-                        <img src={it.src} alt={it.alt} draggable={false} className="max-h-full max-w-full object-contain select-none" loading={Math.abs(i - start) < 3 ? 'eager' : 'lazy'} />
+                        <img src={it.src} alt={it.alt} draggable={false} className="max-h-full max-w-full w-auto h-auto object-contain select-none" loading={Math.abs(i - start) < 3 ? 'eager' : 'lazy'} />
                       )}
                     </div>
                     <span className="absolute top-3 start-3 font-oswald text-[10px] tracking-[0.25em] text-white/85 bg-black/50 backdrop-blur px-2 py-1" dir="ltr">

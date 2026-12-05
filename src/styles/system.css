@@ -162,13 +162,16 @@ html.reduce-motion .wordmark .wm-char { animation: none; }
 /* Touch screens: the reel is a side-swipe strip that snaps to each project; vertical scrolling still passes through. */
 .reel-hint-swipe { display: none; }
 .reel-hint-scroll { display: flex; }
+/* Touch screens: the reel is pinned like on desktop and runs with the vertical scroll; a sideways swipe
+   on it also moves it (handled in Portfolio.tsx). Without motion it falls back to a native side-swipe strip. */
 @media (max-width: 767px), (hover: none) {
-  .reel-track { will-change: auto; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
-    touch-action: pan-x pan-y; scroll-padding-inline: clamp(1.1rem, 4vw, 3.5rem); padding-block: .5rem 1rem; }
+  .reel-track { will-change: transform; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-y; padding-block: .5rem 1rem; }
   .reel-track::-webkit-scrollbar { display: none; }
-  .reel-panel { will-change: auto; scroll-snap-stop: always; }
-  .reel-hint-swipe { display: flex; }
-  .reel-hint-scroll { display: none; }
+  .reel-panel { will-change: auto; }
+  .reel-static .reel-track { will-change: auto; overflow-x: auto; scroll-snap-type: x mandatory; touch-action: pan-x pan-y; scroll-padding-inline: clamp(1.1rem, 4vw, 3.5rem); }
+  .reel-static .reel-panel { scroll-snap-stop: always; }
+  .reel-static .reel-hint-swipe { display: flex; }
+  .reel-static .reel-hint-scroll { display: none; }
   .reel-static .reel-track { flex-direction: row !important; align-items: center !important; padding-block: .5rem 1rem; }
   .reel-static .reel-panel { width: min(86vw, 760px) !important; }
   .reel-static .reel-track > div:not(.reel-panel) { width: 78vw !important; }
@@ -260,3 +263,18 @@ html.reduce-motion .clip-reveal { clip-path: none; }
 }
 .vf-bars::before { top: 0; }
 .vf-bars::after { bottom: 0; }
+
+/* Image placeholder: a soft sweep until the picture has decoded (FadeImg fades it in on top). */
+.skel { position: relative; overflow: hidden; isolation: isolate; background-color: #1f2022; }
+.skel::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.07), transparent); transform: translateX(-100%); animation: skel-sweep 1.4s ease-in-out 14; pointer-events: none; }
+.light .skel { background-color: #e4e6ea; }
+.light .skel::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); }
+@keyframes skel-sweep { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .skel::after { animation: none; } }
+
+/* Signature pill (bottom centre, every page). */
+#sig { position: fixed; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 9000; pointer-events: none; user-select: none; -webkit-user-select: none; white-space: nowrap; font: 500 10px/1 Oswald, Inter, sans-serif; letter-spacing: .22em; text-transform: uppercase; padding: 7px 14px; border-radius: 999px; color: rgba(244,241,234,.78); background: rgba(8,8,8,.42); border: 1px solid rgba(212,175,55,.28); }
+#sig b { color: #d4af37; font-weight: 600; }
+html.light #sig { color: rgba(15,23,42,.78); background: rgba(255,255,255,.62); border-color: rgba(30,64,175,.28); }
+html.light #sig b { color: #1e40af; }
+@media print { #sig { position: static; transform: none; margin: 8px auto; width: max-content; } }

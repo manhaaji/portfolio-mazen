@@ -44,7 +44,12 @@ export function AmbientBackground() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
-    window.addEventListener('resize', resize);
+    // Reduced motion draws one still frame, so redraw it after a resize clears the canvas.
+    const onResize = () => {
+      resize();
+      if (reduced) draw(0);
+    };
+    window.addEventListener('resize', onResize);
 
     let mx = 0;
     let my = 0;
@@ -81,7 +86,15 @@ export function AmbientBackground() {
       color = gold();
     };
     document.addEventListener('visibilitychange', onVis);
-    const themeObs = new MutationObserver(() => (color = gold()));
+    // Lenis toggles classes on <html> on every scroll frame: re-read the colour only on a real theme switch.
+    let light = document.documentElement.classList.contains('light');
+    const themeObs = new MutationObserver(() => {
+      const l = document.documentElement.classList.contains('light');
+      if (l !== light) {
+        light = l;
+        color = gold();
+      }
+    });
     themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
     let frame = 0;
@@ -100,7 +113,7 @@ export function AmbientBackground() {
 
     return () => {
       gsap.ticker.remove(tick);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('visibilitychange', onVis);
       themeObs.disconnect();

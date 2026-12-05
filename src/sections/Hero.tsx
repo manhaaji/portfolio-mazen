@@ -2,25 +2,21 @@ import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Play, ArrowUpRight, MoveHorizontal } from 'lucide-react';
-import { FaInstagram, FaFacebookF, FaTelegramPlane, FaWhatsapp } from 'react-icons/fa';
+import { SOCIAL_LINKS } from '../components/socialLinks';
 import { VideoModal } from '../components/VideoModal';
 import { LightTable } from '../components/LightTable';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Magnetic } from '../components/motion/Primitives';
 import { onAppReady, prefersReducedMotion, scrollToId } from '../lib/scroll';
-import { SOCIAL, SITE } from '../data/site';
+import { SITE } from '../data/site';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const socials = [
-  { href: SOCIAL.instagram, icon: FaInstagram, label: 'Instagram' },
-  { href: SOCIAL.facebook, icon: FaFacebookF, label: 'Facebook' },
-  { href: SOCIAL.telegram, icon: FaTelegramPlane, label: 'Telegram' },
-  { href: SOCIAL.whatsapp, icon: FaWhatsapp, label: 'WhatsApp' },
-].filter(s => s.href);
+const socials = SOCIAL_LINKS.map(({ href, Icon, label }) => ({ href, icon: Icon, label }));
 
+const cairo = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' });
 function useCairoClock() {
-  const fmt = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' });
+  const fmt = () => cairo.format(new Date());
   const [time, setTime] = useState(fmt);
   useEffect(() => {
     const id = setInterval(() => setTime(fmt()), 15000);
