@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Hero } from '../sections/Hero';
+import { ReelBand } from '../sections/ReelBand';
 import { About } from '../sections/About';
 import { Portfolio } from '../sections/Portfolio';
 import { Services } from '../sections/Services';
@@ -12,7 +13,12 @@ import { SITE } from '../data/site';
 import { content, isCustom } from '../data/content';
 
 const BUILT_IN: Record<string, () => ReactNode> = {
-  hero: () => <Hero />,
+  hero: () => (
+    <>
+      <Hero />
+      <ReelBand />
+    </>
+  ),
   about: () => <About />,
   portfolio: () => <Portfolio />,
   services: () => <Services />,

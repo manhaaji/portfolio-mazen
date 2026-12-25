@@ -33,18 +33,33 @@ function routeLabel(path: string, ar: boolean) {
   if (path.startsWith('/portfolio/')) return path.split('/')[2];
   return '404';
 }
+// Where the visitor last pressed: the next page opens from that point.
+const lastPointer = { x: 0.5, y: 0.5 };
+if (typeof window !== 'undefined') {
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      lastPointer.x = e.clientX / window.innerWidth;
+      lastPointer.y = e.clientY / window.innerHeight;
+    },
+    { passive: true, capture: true },
+  );
+}
 function Curtain({ label }: { label: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const q = gsap.utils.selector(el);
+    const irisX = Math.round(lastPointer.x * 100);
+    const irisY = Math.round(lastPointer.y * 100);
+    gsap.set(q('.pt-iris'), { clipPath: `circle(150% at ${irisX}% ${irisY}%)` });
     const tl = gsap.timeline({ onComplete: () => { gsap.set(el, { display: 'none' }); } });
     tl.fromTo(q('.pt-logo'), { scale: 0.6, opacity: 0, rotate: -20 }, { scale: 1, opacity: 1, rotate: 0, duration: 0.35, ease: 'back.out(2)' }, 0)
       .fromTo(q('.pt-label'), { yPercent: 100 }, { yPercent: 0, duration: 0.35, ease: 'expo.out' }, 0.05)
       .fromTo(q('.pt-line'), { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: 'expo.inOut' }, 0.05)
       .to(q('.pt-mark-inner'), { opacity: 0, y: -16, duration: 0.25, ease: 'power2.in' }, 0.5)
-      .to(q('.pt-col'), { yPercent: -100, duration: 0.6, ease: 'expo.inOut', stagger: { each: 0.045, from: 'start' } }, 0.55);
+      .to(q('.pt-iris'), { clipPath: `circle(0% at ${irisX}% ${irisY}%)`, duration: 0.85, ease: 'expo.inOut' }, 0.5);
     return () => {
       tl.kill();
     };
@@ -52,9 +67,7 @@ function Curtain({ label }: { label: string }) {
   return (
     <div ref={ref} aria-hidden>
       <div className="pt">
-        {Array.from({ length: 6 }, (_, i) => (
-          <span key={i} className="pt-col" />
-        ))}
+        <span className="pt-iris" />
       </div>
       <div className="pt-mark">
         <div className="pt-mark-inner flex flex-col items-center gap-4">

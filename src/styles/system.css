@@ -278,3 +278,11 @@ html.reduce-motion .clip-reveal { clip-path: none; }
 html.light #sig { color: rgba(15,23,42,.78); background: rgba(255,255,255,.62); border-color: rgba(30,64,175,.28); }
 html.light #sig b { color: #1e40af; }
 @media print { #sig { position: static; transform: none; margin: 8px auto; width: max-content; } }
+
+/* Iris page transition: the new page opens from where the visitor pressed */
+.pt-iris { position: absolute; inset: 0; background: #0a0a0a; box-shadow: inset 0 0 0 3px rgba(212,175,55,.5); }
+.pt-label { font-size: clamp(2rem, 7vw, 5.5rem) !important; }
+/* Reel band */
+.reel-marquee { display: grid; gap: .2rem; }
+.reel-marquee .marquee-item { font-size: clamp(3rem, 11vw, 10rem); }
+.reel-marquee .marquee:first-child .marquee-item:nth-child(even) { font-family: 'Instrument Serif', 'Times New Roman', serif; font-style: italic; font-weight: 400; text-transform: none; color: rgb(var(--gold-rgb)); }
